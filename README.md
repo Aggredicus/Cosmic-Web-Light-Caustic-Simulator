@@ -1,6 +1,6 @@
-# Cosmic Web Light Caustic Simulator
+# Spacetime Simulator
 
-**[Launch the live simulator](https://aggredicus.github.io/Cosmic-Web-Light-Caustic-Simulator/)**
+**[Launch the live simulator](https://aggredicus.github.io/Spacetime-Simulator/)**
 
 An interactive laboratory comparing optical caustics and cosmic-web geometry through smooth deformation, convergence and folding.
 
