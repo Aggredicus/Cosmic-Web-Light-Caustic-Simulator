@@ -1,0 +1,1570 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spacetime Simulator</title><style>*{box-sizing:border-box}body{margin:0;background:#050914;color:#e2e8f0;font:14px system-ui;display:flex;flex-direction:column;height:100dvh}nav{display:flex;gap:8px;padding:6px;background:#101827}button{font:inherit;color:inherit;background:#182338;border:1px solid #334155;border-radius:6px;padding:8px 14px}button[aria-pressed=true]{background:#23476a;border-color:#60a5fa}iframe{border:0;width:100%;flex:1;min-height:0}iframe[hidden]{display:none}</style><nav aria-label="Simulation selection"><button id="explore" aria-pressed="true">Spacetime Explorer</button><button id="light" aria-pressed="false">Light Caustics</button></nav><iframe id="space" title="Spacetime Explorer" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot; class=&quot;dark&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot; /&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no&quot; /&gt;
+  &lt;title&gt;Spacetime Explorer — Cinematic 3D Relativistic &amp; Cosmic Simulator&lt;/title&gt;
+  &lt;script src=&quot;https://cdn.tailwindcss.com&quot;&gt;&lt;/script&gt;
+  &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.googleapis.com&quot;&gt;
+  &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.gstatic.com&quot; crossorigin&gt;
+  &lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+  &lt;!-- Three.js r128 + OrbitControls via CDN --&gt;
+  &lt;script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js&quot;&gt;&lt;/script&gt;
+
+  &lt;style&gt;
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #020308;
+      font-family: &#x27;Inter&#x27;, system-ui, -apple-system, sans-serif;
+      color: #f1f5f9;
+      user-select: none;
+    }
+    .mono {
+      font-family: &#x27;JetBrains Mono&#x27;, ui-monospace, SFMono-Regular, monospace;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      background: radial-gradient(circle at 50% 50%, #090d1f 0%, #020308 70%, #000000 100%);
+    }
+    /* Glassmorphism panels */
+    .glass {
+      background: rgba(8, 12, 24, 0.58);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .glass-pill {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glass-pill:hover {
+      background: rgba(30, 41, 59, 0.78);
+      border-color: rgba(148, 163, 184, 0.4);
+      transform: translateY(-1px);
+    }
+    .glass-pill.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(99, 102, 241, 0.28));
+      border-color: rgba(125, 211, 252, 0.65);
+      color: #ffffff;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    /* Custom range sliders */
+    input[type=&quot;range&quot;].cosmic-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(244, 63, 94, 0.55) 0%, rgba(148, 163, 184, 0.25) 50%, rgba(56, 189, 248, 0.65) 100%);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type=&quot;range&quot;].cosmic-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #f8fafc;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+      cursor: grab;
+      transition: transform 0.15s ease;
+    }
+    input[type=&quot;range&quot;].cosmic-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    input[type=&quot;range&quot;].cosmic-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #f8fafc;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+      cursor: grab;
+    }
+    input[type=&quot;range&quot;].epoch-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b 0%, #fb7185 28%, #818cf8 65%, #38bdf8 100%);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type=&quot;range&quot;].epoch-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #fff;
+      border: 2px solid #fde047;
+      box-shadow: 0 0 10px rgba(253, 224, 71, 0.85);
+      cursor: pointer;
+    }
+    /* Smooth HUD hiding */
+    .hud-layer {
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .hud-hidden .hud-fade {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px);
+    }
+    .hud-hidden .hud-fade-bottom {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .eq-text {
+      font-family: &#x27;JetBrains Mono&#x27;, monospace;
+      letter-spacing: -0.02em;
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;!-- Full-viewport 3D WebGL Canvas --&gt;
+  &lt;div id=&quot;canvas-container&quot;&gt;&lt;/div&gt;
+
+  &lt;!-- HUD Overlay --&gt;
+  &lt;div id=&quot;hud-root&quot; class=&quot;fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-2.5 sm:p-4&quot;&gt;
+
+    &lt;!-- TOP BAR: Title, Category Selector Pills, Utility Controls --&gt;
+    &lt;div class=&quot;flex flex-col gap-2.5&quot;&gt;
+      &lt;div class=&quot;flex items-center justify-between gap-2&quot;&gt;
+        &lt;!-- Brand / Title --&gt;
+        &lt;div class=&quot;glass rounded-2xl px-3.5 py-2 flex items-center gap-2.5 pointer-events-auto hud-layer hud-fade&quot;&gt;
+          &lt;div class=&quot;w-7 h-7 rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-sky-500/25 shrink-0&quot;&gt;
+            &lt;svg class=&quot;w-4 h-4 text-white&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot;&gt;
+              &lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;9&quot; opacity=&quot;0.5&quot;/&gt;
+              &lt;ellipse cx=&quot;12&quot; cy=&quot;12&quot; rx=&quot;9&quot; ry=&quot;3.5&quot; transform=&quot;rotate(-25 12 12)&quot;/&gt;
+              &lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;2.2&quot; fill=&quot;currentColor&quot; stroke=&quot;none&quot;/&gt;
+            &lt;/svg&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;leading-tight&quot;&gt;
+            &lt;h1 class=&quot;text-xs sm:text-sm font-semibold tracking-wider text-white uppercase&quot;&gt;Spacetime Explorer&lt;/h1&gt;
+            &lt;p class=&quot;text-[10px] text-slate-400 hidden sm:block&quot;&gt;Relativistic &amp;amp; Deterministic CMBR-to-Now Engine&lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;!-- Right Quick Controls: Auto-Orbit, Info Card, Hide HUD --&gt;
+        &lt;div class=&quot;flex items-center gap-1.5 pointer-events-auto&quot;&gt;
+          &lt;button id=&quot;btn-drift&quot; class=&quot;glass-pill rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-200 flex items-center gap-1.5 hud-layer hud-fade&quot; title=&quot;Toggle cinematic camera drift&quot;&gt;
+            &lt;span id=&quot;drift-dot&quot; class=&quot;w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]&quot;&gt;&lt;/span&gt;
+            &lt;span class=&quot;hidden sm:inline&quot;&gt;Orbit&lt;/span&gt;
+          &lt;/button&gt;
+          &lt;button id=&quot;btn-info-toggle&quot; class=&quot;glass-pill rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-200 flex items-center gap-1.5 hud-layer hud-fade&quot; title=&quot;Toggle Metric &amp; Telemetry Card&quot;&gt;
+            &lt;svg class=&quot;w-3.5 h-3.5 text-sky-300&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot;&gt;
+              &lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;10&quot;/&gt;&lt;path d=&quot;M12 16v-4M12 8h.01&quot;/&gt;
+            &lt;/svg&gt;
+            &lt;span class=&quot;hidden sm:inline&quot;&gt;Telemetry&lt;/span&gt;
+          &lt;/button&gt;
+          &lt;button id=&quot;btn-hud-toggle&quot; class=&quot;glass rounded-xl px-2.5 py-2 text-[11px] font-medium text-slate-200 hover:bg-slate-800/80 transition flex items-center gap-1.5&quot; title=&quot;Hide/Show HUD for pure cinema&quot;&gt;
+            &lt;svg id=&quot;icon-eye&quot; class=&quot;w-3.5 h-3.5 text-slate-300&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot;&gt;
+              &lt;path d=&quot;M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z&quot;/&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;3&quot;/&gt;
+            &lt;/svg&gt;
+            &lt;span id=&quot;hud-toggle-label&quot; class=&quot;hidden sm:inline&quot;&gt;Cinema&lt;/span&gt;
+          &lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;!-- Category Selector Pills (6 Geometries) --&gt;
+      &lt;div class=&quot;pointer-events-auto hud-layer hud-fade overflow-x-auto no-scrollbar pb-0.5&quot;&gt;
+        &lt;div class=&quot;inline-flex items-center gap-1.5 glass rounded-2xl p-1.5 min-w-max&quot;&gt;
+          &lt;button data-mode=&quot;minkowski&quot; class=&quot;mode-pill glass-pill rounded-xl px-3 py-1.5 text-[11px] sm:text-xs font-medium text-slate-300 flex items-center gap-1.5&quot;&gt;
+            &lt;span class=&quot;w-1.5 h-1.5 rounded-full bg-sky-400&quot;&gt;&lt;/span&gt;Minkowski
+          &lt;/button&gt;
+          &lt;button data-mode=&quot;schwarzschild&quot; class=&quot;mode-pill glass-pill rounded-xl px-3 py-1.5 text-[11px] sm:text-xs font-medium text-slate-300 flex items-center gap-1.5&quot;&gt;
+            &lt;span class=&quot;w-1.5 h-1.5 rounded-full bg-amber-400&quot;&gt;&lt;/span&gt;Schwarzschild
+          &lt;/button&gt;
+          &lt;button data-mode=&quot;kerr&quot; class=&quot;mode-pill glass-pill rounded-xl px-3 py-1.5 text-[11px] sm:text-xs font-medium text-slate-300 flex items-center gap-1.5&quot;&gt;
+            &lt;span class=&quot;w-1.5 h-1.5 rounded-full bg-rose-400&quot;&gt;&lt;/span&gt;Kerr
+          &lt;/button&gt;
+          &lt;button data-mode=&quot;flrw&quot; class=&quot;mode-pill glass-pill rounded-xl px-3 py-1.5 text-[11px] sm:text-xs font-medium text-slate-300 flex items-center gap-1.5 active&quot;&gt;
+            &lt;span class=&quot;w-1.5 h-1.5 rounded-full bg-emerald-400&quot;&gt;&lt;/span&gt;FLRW Cosmic Web
+          &lt;/button&gt;
+          &lt;button data-mode=&quot;desitter&quot; class=&quot;mode-pill glass-pill rounded-xl px-3 py-1.5 text-[11px] sm:text-xs font-medium text-slate-300 flex items-center gap-1.5&quot;&gt;
+            &lt;span class=&quot;w-1.5 h-1.5 rounded-full bg-cyan-300&quot;&gt;&lt;/span&gt;de Sitter
+          &lt;/button&gt;
+          &lt;button data-mode=&quot;ads&quot; class=&quot;mode-pill glass-pill rounded-xl px-3 py-1.5 text-[11px] sm:text-xs font-medium text-slate-300 flex items-center gap-1.5&quot;&gt;
+            &lt;span class=&quot;w-1.5 h-1.5 rounded-full bg-violet-400&quot;&gt;&lt;/span&gt;Anti-de Sitter
+          &lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;!-- MIDDLE RIGHT: Collapsible Info &amp; Telemetry Card --&gt;
+    &lt;div id=&quot;info-card&quot; class=&quot;self-end my-auto pointer-events-auto hud-layer hud-fade w-full max-w-[300px] sm:max-w-[320px] transition-all duration-300&quot;&gt;
+      &lt;div class=&quot;glass rounded-2xl p-3.5 sm:p-4 text-xs space-y-3 max-h-[52vh] overflow-y-auto no-scrollbar&quot;&gt;
+        &lt;div class=&quot;flex items-start justify-between gap-2&quot;&gt;
+          &lt;div&gt;
+            &lt;div id=&quot;info-year&quot; class=&quot;text-[10px] uppercase tracking-widest text-sky-400 font-semibold&quot;&gt;1922 · Expanding Metric&lt;/div&gt;
+            &lt;h2 id=&quot;info-title&quot; class=&quot;text-sm sm:text-base font-semibold text-white&quot;&gt;FLRW Universe (CMBR → Now)&lt;/h2&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;!-- Metric Equation Box --&gt;
+        &lt;div class=&quot;rounded-xl bg-slate-950/70 border border-slate-700/50 px-3 py-2&quot;&gt;
+          &lt;div class=&quot;text-[9px] uppercase tracking-wider text-slate-400 mb-1&quot;&gt;Line Element / Governing Equation&lt;/div&gt;
+          &lt;div id=&quot;info-equation&quot; class=&quot;eq-text text-[11px] sm:text-xs text-sky-200 leading-relaxed break-words&quot;&gt;
+            ds² = -c²dt² + a(t)² [ dr²/(1-kr²) + r²dΩ² ]
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;p id=&quot;info-desc&quot; class=&quot;text-[11px] leading-relaxed text-slate-300&quot;&gt;
+          Models a homogeneous, isotropic universe evolving from primordial CMBR density fluctuations (z ≈ 1100) via the Friedmann equations into the dark-matter cosmic web at 13.8 Gyr.
+        &lt;/p&gt;
+
+        &lt;!-- Deterministic Seed Control --&gt;
+        &lt;div class=&quot;pt-1 border-t border-slate-700/50 space-y-2&quot;&gt;
+          &lt;div class=&quot;flex items-center justify-between&quot;&gt;
+            &lt;span class=&quot;text-[10px] uppercase tracking-wider text-slate-400 font-medium&quot;&gt;Deterministic Seed&lt;/span&gt;
+            &lt;button id=&quot;btn-seed-rand&quot; class=&quot;text-[10px] text-sky-300 hover:text-sky-200 underline underline-offset-2&quot;&gt;Randomize&lt;/button&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;flex items-center gap-1.5&quot;&gt;
+            &lt;input id=&quot;seed-input&quot; type=&quot;text&quot; value=&quot;13800-ALPHA&quot; class=&quot;mono w-full bg-slate-950/70 border border-slate-700/60 rounded-lg px-2.5 py-1 text-[11px] text-white focus:outline-none focus:border-sky-400&quot; /&gt;
+            &lt;button id=&quot;btn-seed-apply&quot; class=&quot;glass-pill rounded-lg px-2.5 py-1 text-[11px] font-medium text-sky-200 shrink-0&quot;&gt;Apply&lt;/button&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;!-- Live Telemetry Grid --&gt;
+        &lt;div class=&quot;grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-700/50&quot;&gt;
+          &lt;div class=&quot;bg-slate-950/50 rounded-lg px-2.5 py-1.5 border border-slate-800/80&quot;&gt;
+            &lt;div class=&quot;text-[9px] text-slate-400 uppercase&quot; id=&quot;tel-1-label&quot;&gt;Cosmic Age&lt;/div&gt;
+            &lt;div class=&quot;mono text-[11px] text-white font-medium&quot; id=&quot;tel-1-val&quot;&gt;13.80 Gyr&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;bg-slate-950/50 rounded-lg px-2.5 py-1.5 border border-slate-800/80&quot;&gt;
+            &lt;div class=&quot;text-[9px] text-slate-400 uppercase&quot; id=&quot;tel-2-label&quot;&gt;Redshift (z)&lt;/div&gt;
+            &lt;div class=&quot;mono text-[11px] text-amber-300 font-medium&quot; id=&quot;tel-2-val&quot;&gt;0.000&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;bg-slate-950/50 rounded-lg px-2.5 py-1.5 border border-slate-800/80&quot;&gt;
+            &lt;div class=&quot;text-[9px] text-slate-400 uppercase&quot; id=&quot;tel-3-label&quot;&gt;Scale Factor a(t)&lt;/div&gt;
+            &lt;div class=&quot;mono text-[11px] text-sky-300 font-medium&quot; id=&quot;tel-3-val&quot;&gt;1.000&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;bg-slate-950/50 rounded-lg px-2.5 py-1.5 border border-slate-800/80&quot;&gt;
+            &lt;div class=&quot;text-[9px] text-slate-400 uppercase&quot; id=&quot;tel-4-label&quot;&gt;Hubble H(t)&lt;/div&gt;
+            &lt;div class=&quot;mono text-[11px] text-emerald-300 font-medium&quot; id=&quot;tel-4-val&quot;&gt;67.4 km/s/Mpc&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;!-- Dominant Era / Badge --&gt;
+        &lt;div class=&quot;flex items-center justify-between text-[10px] pt-1&quot;&gt;
+          &lt;span class=&quot;text-slate-400&quot;&gt;Dominant Era:&lt;/span&gt;
+          &lt;span id=&quot;info-era&quot; class=&quot;mono px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200&quot;&gt;Dark Energy (Λ)&lt;/span&gt;
+        &lt;/div&gt;
+
+        &lt;div class=&quot;text-[9.5px] leading-snug text-slate-400/90 bg-slate-900/60 rounded-lg px-2.5 py-1.5 border border-slate-800/70&quot;&gt;
+          Model Note: Real-time 3D web engine uses a ΛCDM/Friedmann background solver paired with a deterministic seeded Zel&#x27;dovich-inspired cosmic web approximation.
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;!-- BOTTOM BAR: Logarithmic Timescale Controls + Seed-to-Now Scrubber --&gt;
+    &lt;div class=&quot;pointer-events-auto hud-layer hud-fade-bottom w-full max-w-4xl mx-auto&quot;&gt;
+      &lt;div class=&quot;glass rounded-2xl p-3 sm:p-3.5 space-y-2.5&quot;&gt;
+
+        &lt;!-- FLRW Cosmic Evolution Scrubber (CMBR z=1100 -&gt; Now z=0) --&gt;
+        &lt;div id=&quot;flrw-scrubber-row&quot; class=&quot;space-y-1&quot;&gt;
+          &lt;div class=&quot;flex items-center justify-between text-[10px] sm:text-[11px]&quot;&gt;
+            &lt;span class=&quot;text-amber-300/90 font-medium flex items-center gap-1&quot;&gt;
+              &lt;span class=&quot;w-1.5 h-1.5 rounded-full bg-amber-400&quot;&gt;&lt;/span&gt;CMBR (z ≈ 1100 · 380 kyr)
+            &lt;/span&gt;
+            &lt;span class=&quot;mono text-slate-200&quot; id=&quot;epoch-readout&quot;&gt;a = 1.000 · 13.80 Gyr (Today)&lt;/span&gt;
+            &lt;span class=&quot;text-sky-300/90 font-medium&quot;&gt;Today (z = 0 · 13.8 Gyr)&lt;/span&gt;
+          &lt;/div&gt;
+          &lt;input id=&quot;epoch-slider&quot; type=&quot;range&quot; min=&quot;0&quot; max=&quot;1000&quot; value=&quot;1000&quot; class=&quot;epoch-slider&quot; /&gt;
+        &lt;/div&gt;
+
+        &lt;!-- Main Timescale Row --&gt;
+        &lt;div class=&quot;flex flex-col sm:flex-row sm:items-center gap-2.5&quot;&gt;
+          &lt;!-- Play/Pause, Reverse, 1x Reset --&gt;
+          &lt;div class=&quot;flex items-center gap-1.5 shrink-0&quot;&gt;
+            &lt;button id=&quot;btn-play-pause&quot; class=&quot;glass-pill rounded-xl px-3 py-1.5 text-[11px] font-semibold text-white flex items-center gap-1.5 min-w-[78px] justify-center&quot;&gt;
+              &lt;span id=&quot;play-icon&quot;&gt;❚❚&lt;/span&gt;
+              &lt;span id=&quot;play-label&quot;&gt;Pause&lt;/span&gt;
+            &lt;/button&gt;
+            &lt;button id=&quot;btn-reset-1x&quot; class=&quot;glass-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-sky-300 hover:text-white&quot; title=&quot;Reset timescale to 1x forward&quot;&gt;
+              1x
+            &lt;/button&gt;
+            &lt;div class=&quot;mono text-xs sm:text-sm font-semibold text-white min-w-[96px] text-center bg-slate-950/60 border border-slate-700/50 rounded-xl px-2.5 py-1&quot; id=&quot;timescale-readout&quot;&gt;
+              +1x
+            &lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;!-- Logarithmic Timescale Slider (-10^15x to +10^15x) --&gt;
+          &lt;div class=&quot;flex-1 flex flex-col gap-1&quot;&gt;
+            &lt;input id=&quot;timescale-slider&quot; type=&quot;range&quot; min=&quot;-15&quot; max=&quot;15&quot; step=&quot;0.05&quot; value=&quot;0.01&quot; class=&quot;cosmic-slider&quot; aria-label=&quot;Logarithmic timescale slider&quot; /&gt;
+            &lt;div class=&quot;flex items-center justify-between text-[9.5px] mono text-slate-400 px-0.5&quot;&gt;
+              &lt;span&gt;-10¹⁵x&lt;/span&gt;
+              &lt;span&gt;-1M x&lt;/span&gt;
+              &lt;span&gt;-1x · 0 · +1x&lt;/span&gt;
+              &lt;span&gt;+1M x&lt;/span&gt;
+              &lt;span&gt;+10¹⁵x&lt;/span&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+
+        &lt;!-- Quick Timescale Presets --&gt;
+        &lt;div class=&quot;flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5&quot;&gt;
+          &lt;span class=&quot;text-[9.5px] uppercase tracking-wider text-slate-500 mr-1 shrink-0&quot;&gt;Presets:&lt;/span&gt;
+          &lt;button data-ts=&quot;-1e12&quot; class=&quot;ts-preset glass-pill rounded-lg px-2 py-1 text-[10px] mono text-rose-300 shrink-0&quot;&gt;-1T x&lt;/button&gt;
+          &lt;button data-ts=&quot;-1e6&quot; class=&quot;ts-preset glass-pill rounded-lg px-2 py-1 text-[10px] mono text-rose-200 shrink-0&quot;&gt;-1M x&lt;/button&gt;
+          &lt;button data-ts=&quot;-1&quot; class=&quot;ts-preset glass-pill rounded-lg px-2 py-1 text-[10px] mono text-rose-200 shrink-0&quot;&gt;-1x&lt;/button&gt;
+          &lt;button data-ts=&quot;0&quot; class=&quot;ts-preset glass-pill rounded-lg px-2 py-1 text-[10px] mono text-slate-300 shrink-0&quot;&gt;0&lt;/button&gt;
+          &lt;button data-ts=&quot;1&quot; class=&quot;ts-preset glass-pill rounded-lg px-2 py-1 text-[10px] mono text-sky-300 border-sky-400/50 shrink-0&quot;&gt;1x&lt;/button&gt;
+          &lt;button data-ts=&quot;1e3&quot; class=&quot;ts-preset glass-pill rounded-lg px-2 py-1 text-[10px] mono text-sky-200 shrink-0&quot;&gt;1K x&lt;/button&gt;
+          &lt;button data-ts=&quot;1e9&quot; class=&quot;ts-preset glass-pill rounded-lg px-2 py-1 text-[10px] mono text-sky-200 shrink-0&quot;&gt;1B x&lt;/button&gt;
+          &lt;button data-ts=&quot;1e14&quot; class=&quot;ts-preset glass-pill rounded-lg px-2 py-1 text-[10px] mono text-cyan-200 shrink-0&quot;&gt;100T x&lt;/button&gt;
+        &lt;/div&gt;
+
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;script&gt;
+    // =========================================================================
+    // 1. DETERMINISTIC PRNG (Mulberry32) &amp; String Hasher
+    // =========================================================================
+    function hashSeedString(str) {
+      let h = 2166136261 &gt;&gt;&gt; 0;
+      for (let i = 0; i &lt; str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h &gt;&gt;&gt; 0;
+    }
+
+    function createPRNG(seedStr) {
+      let a = hashSeedString(String(seedStr));
+      return function() {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a &gt;&gt;&gt; 15), 1 | a);
+        t = (t + Math.imul(t ^ (t &gt;&gt;&gt; 7), 61 | t)) ^ t;
+        return ((t ^ (t &gt;&gt;&gt; 14)) &gt;&gt;&gt; 0) / 4294967296;
+      };
+    }
+
+    // =========================================================================
+    // 2. ΛCDM / FRIEDMANN COSMOLOGICAL SOLVER (Planck-like parameters)
+    // =========================================================================
+    const COSMO = {
+      H0: 67.4,          // km/s/Mpc
+      Omega_r: 9.2e-5,   // Radiation density today
+      Omega_m: 0.315,    // Matter (baryon + CDM) density today
+      Omega_L: 0.685,    // Dark energy density today
+      ageGyr: 13.80,     // Present age of the universe (Gyr)
+      a_cmb: 1 / 1101    // Recombination scale factor (z = 1100)
+    };
+
+    // Hubble parameter H(a) in km/s/Mpc
+    function hubbleAtA(a) {
+      const aClamped = Math.max(a, COSMO.a_cmb * 0.5);
+      const eSq =
+        COSMO.Omega_r / Math.pow(aClamped, 4) +
+        COSMO.Omega_m / Math.pow(aClamped, 3) +
+        COSMO.Omega_L;
+      return COSMO.H0 * Math.sqrt(eSq);
+    }
+
+    // Approximate cosmic age in Gyr from scale factor a (smooth analytic fit matching ΛCDM)
+    function cosmicAgeGyr(a) {
+      // Exact flat ΛCDM integral approximation for matter+Λ dominated regime + radiation offset
+      const term = Math.sqrt(COSMO.Omega_L / COSMO.Omega_m) * Math.pow(a, 1.5);
+      const tGyr = (2 / (3 * Math.sqrt(COSMO.Omega_L))) * (1 / 0.0689) * Math.asinh(term);
+      // 1/H0 in Gyr ~ 14.5 Gyr; normalize cleanly so a=1 -&gt; 13.80 Gyr
+      const norm = 13.80 / ((2 / (3 * Math.sqrt(COSMO.Omega_L))) * (1 / 0.0689) * Math.asinh(Math.sqrt(COSMO.Omega_L / COSMO.Omega_m)));
+      return Math.max(0.00038, tGyr * norm);
+    }
+
+    function dominantEraAtA(a) {
+      const r = COSMO.Omega_r / Math.pow(a, 4);
+      const m = COSMO.Omega_m / Math.pow(a, 3);
+      const l = COSMO.Omega_L;
+      if (r &gt;= m &amp;&amp; r &gt;= l) return &#x27;Radiation Era&#x27;;
+      if (m &gt;= r &amp;&amp; m &gt;= l) return &#x27;Matter Era&#x27;;
+      return &#x27;Dark Energy (Λ)&#x27;;
+    }
+
+    function formatAge(gyr) {
+      if (gyr &lt; 0.001) return `${(gyr * 1e6).toFixed(0)} kyr`;
+      if (gyr &lt; 1.0) return `${(gyr * 1e3).toFixed(1)} Myr`;
+      return `${gyr.toFixed(2)} Gyr`;
+    }
+
+    function formatTimescale(ts) {
+      if (Math.abs(ts) &lt; 0.01) return &#x27;0x (Paused)&#x27;;
+      const sign = ts &lt; 0 ? &#x27;-&#x27; : &#x27;+&#x27;;
+      const v = Math.abs(ts);
+      if (v &lt; 1000) return `${sign}${v &gt;= 10 ? v.toFixed(0) : v.toFixed(v % 1 === 0 ? 0 : 1)}x`;
+      if (v &lt; 1e6) return `${sign}${(v / 1e3).toFixed(v &lt; 1e4 ? 1 : 0)}K x`;
+      if (v &lt; 1e9) return `${sign}${(v / 1e6).toFixed(v &lt; 1e7 ? 1 : 0)}M x`;
+      if (v &lt; 1e12) return `${sign}${(v / 1e9).toFixed(v &lt; 1e10 ? 1 : 0)}B x`;
+      if (v &lt; 1e15) return `${sign}${(v / 1e12).toFixed(v &lt; 1e13 ? 1 : 0)}T x`;
+      return `${sign}${(v / 1e15).toFixed(1)}Q x`;
+    }
+
+    // =========================================================================
+    // 3. METADATA FOR THE SIX SPACETIME CATEGORIES
+    // =========================================================================
+    const MODES = {
+      minkowski: {
+        year: &#x27;1908 · Special Relativity&#x27;,
+        title: &#x27;Minkowski Flat Spacetime&#x27;,
+        equation: &#x27;ds² = -c²dt² + dx² + dy² + dz²&#x27;,
+        desc: &#x27;Zero-curvature flat spacetime illustrating causality via glowing future and past light cones, worldlines, relativistic particle beams, and Lorentz-invariant hyperbolic shells.&#x27;,
+        era: &#x27;Causal Light-Cone Limit&#x27;,
+        camPos: [0, 8.5, 19],
+        defaultColor: 0x38bdf8
+      },
+      schwarzschild: {
+        year: &#x27;1916 · Static Vacuum Solution&#x27;,
+        title: &#x27;Schwarzschild Black Hole&#x27;,
+        equation: &#x27;ds² = -(1 - rₛ/r)c²dt² + (1 - rₛ/r)⁻¹dr² + r²dΩ²&#x27;,
+        desc: &#x27;Non-rotating, uncharged black hole featuring an event horizon shadow, razor-thin photon ring, gravitationally lensed glow, and a relativistic accretion disk with Doppler beaming.&#x27;,
+        era: &#x27;Strong-Field Vacuum&#x27;,
+        camPos: [0, 5.2, 16.5],
+        defaultColor: 0xf59e0b
+      },
+      kerr: {
+        year: &#x27;1963 · Rotating Solution&#x27;,
+        title: &#x27;Kerr Black Hole &amp; Frame Dragging&#x27;,
+        equation: &#x27;r± = M ± √(M² - a²)  (Boyer-Lindquist Horizons)&#x27;,
+        desc: &#x27;Spinning black hole dragging spacetime itself inside the oblate ergosphere. Features swirled frame-dragged orbital streams, asymmetric photon ring, and relativistic polar jets.&#x27;,
+        era: &#x27;Ergosphere Frame-Dragging&#x27;,
+        camPos: [4, 6.2, 17.5],
+        defaultColor: 0xfb7185
+      },
+      flrw: {
+        year: &#x27;1922 · Expanding Metric&#x27;,
+        title: &#x27;FLRW Universe (CMBR → Now)&#x27;,
+        equation: &#x27;ds² = -c²dt² + a(t)² [ dr²/(1-kr²) + r²dΩ² ]&#x27;,
+        desc: &#x27;Models a homogeneous, isotropic universe evolving from primordial CMBR density fluctuations (z ≈ 1100) via the Friedmann equations into the dark-matter cosmic web at 13.8 Gyr.&#x27;,
+        era: &#x27;Dark Energy (Λ)&#x27;,
+        camPos: [0, 7, 22],
+        defaultColor: 0x34d399
+      },
+      desitter: {
+        year: &#x27;1917 · Λ &gt; 0 Vacuum Solution&#x27;,
+        title: &#x27;de Sitter Exponential Expansion&#x27;,
+        equation: &#x27;Rμν = Λgμν ,   Λ &gt; 0   (H = √(Λ/3))&#x27;,
+        desc: &#x27;Hyperboloid spacetime undergoing accelerated expansion driven by a positive cosmological constant. Approximates both primordial inflation and our distant future.&#x27;,
+        era: &#x27;Exponential Inflation (Λ &gt; 0)&#x27;,
+        camPos: [0, 7.5, 19.5],
+        defaultColor: 0x22d3ee
+      },
+      ads: {
+        year: &#x27;AdS / CFT · Λ &lt; 0 Geometry&#x27;,
+        title: &#x27;Anti-de Sitter Hyperbolic Space&#x27;,
+        equation: &#x27;Rμν = Λgμν ,   Λ &lt; 0&#x27;,
+        desc: &#x27;Negatively curved spacetime rendered as a glowing Poincaré-disk hyperbolic tessellation inside a 3D conformal boundary cavern, with bouncing geodesic light rays.&#x27;,
+        era: &#x27;Hyperbolic Boundary (Λ &lt; 0)&#x27;,
+        camPos: [0, 12.5, 13.5],
+        defaultColor: 0xa78bfa
+      }
+    };
+
+    // =========================================================================
+    // 4. GLOBAL STATE
+    // =========================================================================
+    const state = {
+      mode: &#x27;flrw&#x27;,
+      seed: &#x27;13800-ALPHA&#x27;,
+      timescale: 1,          // Default strictly 1x
+      isPlaying: true,
+      autoDrift: true,
+      hudVisible: true,
+      infoVisible: true,
+      simTime: 0,
+      // FLRW progress u in [0, 1] where 0 = CMBR (z=1100), 1 = Today (z=0, a=1, 13.8 Gyr)
+      flrwProgress: 1.0,
+      flrwA: 1.0
+    };
+
+    // =========================================================================
+    // 5. THREE.JS SCENE SETUP
+    // =========================================================================
+    const container = document.getElementById(&#x27;canvas-container&#x27;);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: &#x27;high-performance&#x27; });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x02030a, 0.012);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 300);
+    camera.position.set(...MODES.flrw.camPos);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 4;
+    controls.maxDistance = 65;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.45;
+
+    // Shared procedural radial glow sprite texture (no external URLs!)
+    function createGlowTexture(inner = &#x27;rgba(255,255,255,1)&#x27;, mid = &#x27;rgba(120,200,255,0.45)&#x27;, outer = &#x27;rgba(0,0,0,0)&#x27;) {
+      const c = document.createElement(&#x27;canvas&#x27;);
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext(&#x27;2d&#x27;);
+      const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, inner);
+      g.addColorStop(0.28, mid);
+      g.addColorStop(1, outer);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+    const glowTex = createGlowTexture();
+
+    // Subtle deep-space background starfield (always present)
+    function buildStarfield() {
+      const count = 2800;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const rng = createPRNG(&#x27;BACKGROUND-STARS&#x27;);
+      for (let i = 0; i &lt; count; i++) {
+        const r = 65 + rng() * 110;
+        const theta = rng() * Math.PI * 2;
+        const phi = Math.acos(2 * rng() - 1);
+        pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        pos[i * 3 + 1] = r * Math.cos(phi);
+        pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        const tint = rng();
+        col[i * 3] = 0.72 + tint * 0.28;
+        col[i * 3 + 1] = 0.78 + (1 - Math.abs(tint - 0.5)) * 0.2;
+        col[i * 3 + 2] = 0.88 + (1 - tint) * 0.12;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute(&#x27;position&#x27;, new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute(&#x27;color&#x27;, new THREE.BufferAttribute(col, 3));
+      const mat = new THREE.PointsMaterial({
+        size: 0.7,
+        map: glowTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.65,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      return new THREE.Points(geo, mat);
+    }
+    scene.add(buildStarfield());
+
+    // Container groups for each spacetime geometry
+    const groups = {
+      minkowski: new THREE.Group(),
+      schwarzschild: new THREE.Group(),
+      kerr: new THREE.Group(),
+      flrw: new THREE.Group(),
+      desitter: new THREE.Group(),
+      ads: new THREE.Group()
+    };
+    Object.values(groups).forEach(g =&gt; scene.add(g));
+
+    // =========================================================================
+    // 6. SCENE BUILDERS (ALL 6 SPACETIME PHENOMENA)
+    // =========================================================================
+
+    // ---- (A) MINKOWSKI: Flat Spacetime, Light Cones, Worldlines &amp; Hyperboloids ----
+    const minkowskiRefs = {};
+    function buildMinkowski() {
+      const g = groups.minkowski;
+      while (g.children.length) g.remove(g.children[0]);
+
+      // Spacelike hypersurface grid (t = 0)
+      const grid = new THREE.GridHelper(24, 24, 0x38bdf8, 0x1e293b);
+      grid.material.transparent = true;
+      grid.material.opacity = 0.45;
+      g.add(grid);
+
+      // Future &amp; Past Light Cones (custom glowing Fresnel shader)
+      const coneShader = {
+        uniforms: {
+          uTime: { value: 0 },
+          uColor1: { value: new THREE.Color(0x38bdf8) },
+          uColor2: { value: new THREE.Color(0x818cf8) }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vPos;
+          void main() {
+            vUv = uv;
+            vNormal = normalize(normalMatrix * normal);
+            vPos = position;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uColor1;
+          uniform vec3 uColor2;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vPos;
+          void main() {
+            float pulse = 0.5 + 0.5 * sin(vUv.y * 28.0 - uTime * 3.0);
+            float gridLine = smoothstep(0.92, 1.0, abs(sin(vUv.x * 3.14159 * 12.0)));
+            vec3 col = mix(uColor1, uColor2, vUv.y);
+            float alpha = (0.14 + 0.14 * pulse + 0.22 * gridLine) * (1.0 - vUv.y * 0.45);
+            gl_FragColor = vec4(col * (1.2 + pulse * 0.5), alpha);
+          }
+        `
+      };
+
+      const futureGeo = new THREE.ConeGeometry(7.2, 7.2, 64, 1, true);
+      futureGeo.translate(0, 3.6, 0);
+      const futureMat = new THREE.ShaderMaterial({
+        uniforms: THREE.UniformsUtils.clone(coneShader.uniforms),
+        vertexShader: coneShader.vertexShader,
+        fragmentShader: coneShader.fragmentShader,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const futureCone = new THREE.Mesh(futureGeo, futureMat);
+      futureCone.rotation.x = Math.PI;
+      g.add(futureCone);
+
+      const pastMat = futureMat.clone();
+      pastMat.uniforms.uColor1.value = new THREE.Color(0xf59e0b);
+      pastMat.uniforms.uColor2.value = new THREE.Color(0xf43f5e);
+      const pastCone = new THREE.Mesh(futureGeo.clone(), pastMat);
+      g.add(pastCone);
+
+      // Lorentz-invariant hyperboloid ring shells
+      const shells = [];
+      for (let i = 1; i &lt;= 3; i++) {
+        const ringGeo = new THREE.TorusGeometry(i * 1.9, 0.035, 16, 80);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: i % 2 === 0 ? 0x38bdf8 : 0xa78bfa,
+          transparent: true,
+          opacity: 0.55,
+          blending: THREE.AdditiveBlending
+        });
+        const rUp = new THREE.Mesh(ringGeo, ringMat);
+        rUp.rotation.x = Math.PI / 2;
+        rUp.position.y = Math.sqrt(i * i * 3.6 + 1.5);
+        g.add(rUp);
+        const rDown = rUp.clone();
+        rDown.position.y = -rUp.position.y;
+        g.add(rDown);
+        shells.push(rUp, rDown);
+      }
+
+      // Origin event flash
+      const origin = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0xffffff,
+        blending: THREE.AdditiveBlending,
+        transparent: true
+      }));
+      origin.scale.set(2.2, 2.2, 1);
+      g.add(origin);
+
+      // Worldlines &amp; relativistic particle beams
+      const beams = [];
+      const rng = createPRNG(state.seed + &#x27;-MINK&#x27;);
+      for (let i = 0; i &lt; 14; i++) {
+        const angle = (i / 14) * Math.PI * 2 + rng() * 0.25;
+        const speed = 0.22 + rng() * 0.72; // v/c &lt; 1
+        const pts = [];
+        for (let t = -7; t &lt;= 7; t += 0.5) {
+          pts.push(new THREE.Vector3(Math.cos(angle) * t * speed, t, Math.sin(angle) * t * speed));
+        }
+        const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+        const lineMat = new THREE.LineBasicMaterial({
+          color: speed &gt; 0.75 ? 0xfbbf24 : 0x7dd3fc,
+          transparent: true,
+          opacity: 0.45
+        });
+        g.add(new THREE.Line(lineGeo, lineMat));
+
+        const p = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex,
+          color: speed &gt; 0.75 ? 0xfde047 : 0x38bdf8,
+          blending: THREE.AdditiveBlending
+        }));
+        p.scale.set(0.65, 0.65, 1);
+        p.userData = { angle, speed, phase: rng() * 14 - 7 };
+        g.add(p);
+        beams.push(p);
+      }
+
+      minkowskiRefs.futureMat = futureMat;
+      minkowskiRefs.pastMat = pastMat;
+      minkowskiRefs.beams = beams;
+      minkowskiRefs.shells = shells;
+      minkowskiRefs.origin = origin;
+    }
+
+    // ---- (B) SCHWARZSCHILD: Event Horizon, Photon Ring &amp; Relativistic Accretion Disk ----
+    const schwRefs = {};
+    function buildSchwarzschild() {
+      const g = groups.schwarzschild;
+      while (g.children.length) g.remove(g.children[0]);
+
+      // Event Horizon (pure black shadow sphere)
+      const horizon = new THREE.Mesh(
+        new THREE.SphereGeometry(2.2, 64, 64),
+        new THREE.MeshBasicMaterial({ color: 0x000000 })
+      );
+      g.add(horizon);
+
+      // Lensed photon ring halo (custom Fresnel shader)
+      const photonMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          void main() {
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vNormal = normalize(normalMatrix * normal);
+            vViewDir = normalize(-mvPos.xyz);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          void main() {
+            float rim = 1.0 - max(dot(vNormal, vViewDir), 0.0);
+            float ring = pow(rim, 4.8) * 1.9;
+            float shimmer = 0.88 + 0.12 * sin(uTime * 2.5 + vNormal.x * 8.0);
+            vec3 col = mix(vec3(1.0, 0.48, 0.12), vec3(1.0, 0.92, 0.72), pow(rim, 8.0));
+            gl_FragColor = vec4(col * ring * shimmer, clamp(ring, 0.0, 1.0));
+          }
+        `,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const photonSphere = new THREE.Mesh(new THREE.SphereGeometry(2.65, 64, 64), photonMat);
+      g.add(photonSphere);
+
+      // Accretion Disk (custom relativistic Doppler beaming + swirling turbulence shader)
+      const diskGeo = new THREE.RingGeometry(2.85, 8.8, 128, 16);
+      const diskMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vPos;
+          void main() {
+            vUv = uv;
+            vPos = position;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          varying vec2 vUv;
+          varying vec3 vPos;
+          float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+          void main() {
+            float r = length(vPos.xy);
+            float normR = clamp((r - 2.85) / (8.8 - 2.85), 0.0, 1.0);
+            float angle = atan(vPos.y, vPos.x);
+            // Keplerian differential rotation
+            float omega = 2.8 / pow(max(r, 1.5), 1.35);
+            float swirl = sin(angle * 4.0 + uTime * omega * 1.6 + normR * 12.0);
+            float fine = sin(angle * 11.0 - uTime * omega * 2.2 + normR * 28.0) * 0.5;
+            float bands = 0.55 + 0.3 * swirl + 0.15 * fine;
+            // Doppler beaming approximation (brighter on approaching side)
+            float doppler = 0.72 + 0.45 * cos(angle + 0.4);
+            vec3 hot = vec3(1.0, 0.96, 0.85);
+            vec3 mid = vec3(1.0, 0.52, 0.12);
+            vec3 cool = vec3(0.45, 0.10, 0.06);
+            vec3 col = mix(hot, mid, smoothstep(0.0, 0.38, normR));
+            col = mix(col, cool, smoothstep(0.38, 1.0, normR));
+            float fade = smoothstep(0.0, 0.08, normR) * (1.0 - smoothstep(0.72, 1.0, normR));
+            gl_FragColor = vec4(col * bands * doppler * 1.35, fade * 0.92);
+          }
+        `,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const disk = new THREE.Mesh(diskGeo, diskMat);
+      disk.rotation.x = Math.PI / 2 - 0.18;
+      g.add(disk);
+
+      // Lensed vertical arc (classic Gargantua-style over-the-top bent light disk)
+      const lensArc = new THREE.Mesh(diskGeo, diskMat);
+      lensArc.rotation.y = Math.PI / 2;
+      lensArc.scale.set(0.68, 0.52, 1);
+      g.add(lensArc);
+
+      // Infalling matter trails
+      const pCount = 900;
+      const pPos = new Float32Array(pCount * 3);
+      const pMeta = [];
+      const rng = createPRNG(state.seed + &#x27;-SCHW&#x27;);
+      for (let i = 0; i &lt; pCount; i++) {
+        const r = 3.2 + rng() * 6.5;
+        const ang = rng() * Math.PI * 2;
+        const y = (rng() - 0.5) * 0.45;
+        pMeta.push({ r, ang, y, speed: 1.5 / Math.pow(r, 1.2) });
+        pPos[i * 3] = Math.cos(ang) * r;
+        pPos[i * 3 + 1] = y;
+        pPos[i * 3 + 2] = Math.sin(ang) * r;
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute(&#x27;position&#x27;, new THREE.BufferAttribute(pPos, 3));
+      const pMat = new THREE.PointsMaterial({
+        size: 0.28,
+        map: glowTex,
+        color: 0xfdba74,
+        transparent: true,
+        opacity: 0.78,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const particles = new THREE.Points(pGeo, pMat);
+      particles.rotation.x = -0.18;
+      g.add(particles);
+
+      schwRefs.diskMat = diskMat;
+      schwRefs.photonMat = photonMat;
+      schwRefs.particles = particles;
+      schwRefs.pMeta = pMeta;
+    }
+
+    // ---- (C) KERR: Ergosphere, Frame-Dragged Streams &amp; Relativistic Polar Jets ----
+    const kerrRefs = {};
+    function buildKerr() {
+      const g = groups.kerr;
+      while (g.children.length) g.remove(g.children[0]);
+
+      // Oblate rotating horizon
+      const horizon = new THREE.Mesh(
+        new THREE.SphereGeometry(2.0, 64, 64),
+        new THREE.MeshBasicMaterial({ color: 0x010103 })
+      );
+      horizon.scale.set(1.12, 0.88, 1.12);
+      g.add(horizon);
+
+      // Ergosphere translucent wireframe/glow shell
+      const ergoMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          varying vec3 vPos;
+          void main() {
+            vPos = position;
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vNormal = normalize(normalMatrix * normal);
+            vViewDir = normalize(-mvPos.xyz);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          varying vec3 vPos;
+          void main() {
+            float rim = 1.0 - max(dot(vNormal, vViewDir), 0.0);
+            float swirl = 0.5 + 0.5 * sin(atan(vPos.z, vPos.x) * 6.0 - uTime * 3.2 + vPos.y * 2.0);
+            vec3 col = mix(vec3(0.96, 0.25, 0.37), vec3(0.38, 0.72, 1.0), swirl * 0.55);
+            gl_FragColor = vec4(col, pow(rim, 2.2) * (0.45 + 0.35 * swirl));
+          }
+        `,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const ergo = new THREE.Mesh(new THREE.SphereGeometry(3.25, 48, 48), ergoMat);
+      ergo.scale.set(1.22, 0.85, 1.22);
+      g.add(ergo);
+
+      // Relativistic polar jets (north &amp; south)
+      const jetGeo = new THREE.ConeGeometry(1.15, 13, 32, 1, true);
+      jetGeo.translate(0, 6.5, 0);
+      const jetMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          varying vec2 vUv;
+          void main() {
+            float pulse = 0.65 + 0.35 * sin(vUv.y * 24.0 - uTime * 8.0);
+            float fade = (1.0 - vUv.y) * smoothstep(0.0, 0.15, vUv.y);
+            vec3 col = mix(vec3(0.55, 0.82, 1.0), vec3(0.85, 0.35, 0.98), vUv.y);
+            gl_FragColor = vec4(col * 1.4, fade * pulse * 0.52);
+          }
+        `,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const jetNorth = new THREE.Mesh(jetGeo, jetMat);
+      jetNorth.position.y = 1.1;
+      jetNorth.rotation.x = Math.PI;
+      g.add(jetNorth);
+
+      const jetSouth = new THREE.Mesh(jetGeo.clone(), jetMat);
+      jetSouth.position.y = -1.1;
+      g.add(jetSouth);
+
+      // Frame-dragged swirling orbital streams
+      const count = 1400;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const meta = [];
+      const rng = createPRNG(state.seed + &#x27;-KERR&#x27;);
+      for (let i = 0; i &lt; count; i++) {
+        const r = 3.1 + rng() * 6.8;
+        const ang = rng() * Math.PI * 2;
+        const y = (rng() - 0.5) * 1.8 * Math.exp(-r * 0.12);
+        const speed = 2.8 / Math.pow(r, 1.05);
+        meta.push({ r, ang, y, speed });
+        pos[i * 3] = Math.cos(ang) * r;
+        pos[i * 3 + 1] = y;
+        pos[i * 3 + 2] = Math.sin(ang) * r;
+        const t = (r - 3.1) / 6.8;
+        col[i * 3] = 1.0 - t * 0.45;
+        col[i * 3 + 1] = 0.35 + t * 0.45;
+        col[i * 3 + 2] = 0.48 + t * 0.52;
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute(&#x27;position&#x27;, new THREE.BufferAttribute(pos, 3));
+      pGeo.setAttribute(&#x27;color&#x27;, new THREE.BufferAttribute(col, 3));
+      const pMat = new THREE.PointsMaterial({
+        size: 0.32,
+        map: glowTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const streams = new THREE.Points(pGeo, pMat);
+      g.add(streams);
+
+      kerrRefs.ergoMat = ergoMat;
+      kerrRefs.jetMat = jetMat;
+      kerrRefs.streams = streams;
+      kerrRefs.meta = meta;
+    }
+
+    // ---- (D) FLRW: Deterministic Seeded CMBR → Cosmic Web Evolution ----
+    const flrwRefs = {};
+    function buildFLRW() {
+      const g = groups.flrw;
+      while (g.children.length) g.remove(g.children[0]);
+
+      const rng = createPRNG(state.seed + &#x27;-FLRW&#x27;);
+      const count = 4200;
+      const basePos = new Float32Array(count * 3);   // Primordial nearly-uniform grid/sphere (z=1100)
+      const dispVec = new Float32Array(count * 3);   // Zel&#x27;dovich-inspired filament displacement
+      const curPos = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const cmbTint = new Float32Array(count);       // Acoustic hot/cold spot value [-1, 1]
+
+      // Create deterministic filament/cluster attractor nodes (halos)
+      const numNodes = 16;
+      const nodes = [];
+      for (let i = 0; i &lt; numNodes; i++) {
+        nodes.push(new THREE.Vector3(
+          (rng() - 0.5) * 18,
+          (rng() - 0.5) * 14,
+          (rng() - 0.5) * 18
+        ));
+      }
+
+      for (let i = 0; i &lt; count; i++) {
+        // Initial nearly-uniform spherical volume
+        const r = Math.cbrt(rng()) * 11.5;
+        const theta = rng() * Math.PI * 2;
+        const phi = Math.acos(2 * rng() - 1);
+        const bx = r * Math.sin(phi) * Math.cos(theta);
+        const by = r * Math.cos(phi) * 0.85;
+        const bz = r * Math.sin(phi) * Math.sin(theta);
+        basePos[i * 3] = bx;
+        basePos[i * 3 + 1] = by;
+        basePos[i * 3 + 2] = bz;
+
+        // Find two nearest halo nodes to form filaments &amp; clusters
+        let d1 = 1e9, d2 = 1e9;
+        let n1 = nodes[0], n2 = nodes[1];
+        for (let k = 0; k &lt; numNodes; k++) {
+          const dx = nodes[k].x - bx;
+          const dy = nodes[k].y - by;
+          const dz = nodes[k].z - bz;
+          const d = dx * dx + dy * dy + dz * dz;
+          if (d &lt; d1) { d2 = d1; n2 = n1; d1 = d; n1 = nodes[k]; }
+          else if (d &lt; d2) { d2 = d; n2 = nodes[k]; }
+        }
+        // Pull toward midpoint filament segment between n1 and n2
+        const tSeg = 0.15 + rng() * 0.7;
+        const targetX = n1.x * (1 - tSeg) + n2.x * tSeg + (rng() - 0.5) * 1.4;
+        const targetY = n1.y * (1 - tSeg) + n2.y * tSeg + (rng() - 0.5) * 1.4;
+        const targetZ = n1.z * (1 - tSeg) + n2.z * tSeg + (rng() - 0.5) * 1.4;
+
+        dispVec[i * 3] = (targetX - bx) * 0.82;
+        dispVec[i * 3 + 1] = (targetY - by) * 0.82;
+        dispVec[i * 3 + 2] = (targetZ - bz) * 0.82;
+
+        // Acoustic oscillation hot/cold spot based on sinusoidal wave interference
+        const ac = Math.sin(bx * 0.55) * Math.cos(by * 0.55) + Math.sin(bz * 0.45);
+        cmbTint[i] = Math.max(-1, Math.min(1, ac * 0.6));
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute(&#x27;position&#x27;, new THREE.BufferAttribute(curPos, 3));
+      geo.setAttribute(&#x27;color&#x27;, new THREE.BufferAttribute(colors, 3));
+      const mat = new THREE.PointsMaterial({
+        size: 0.42,
+        map: glowTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const web = new THREE.Points(geo, mat);
+      g.add(web);
+
+      // Comoving reference grid cube (scales with expansion)
+      const box = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(20, 17, 20)),
+        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14 })
+      );
+      g.add(box);
+
+      flrwRefs.web = web;
+      flrwRefs.box = box;
+      flrwRefs.basePos = basePos;
+      flrwRefs.dispVec = dispVec;
+      flrwRefs.cmbTint = cmbTint;
+      flrwRefs.count = count;
+      updateFLRWGeometry(state.flrwProgress);
+    }
+
+    function updateFLRWGeometry(u) {
+      if (!flrwRefs.web) return;
+      // Map u in [0, 1] logarithmically to scale factor a in [1/1101, 1]
+      const logA = Math.log10(COSMO.a_cmb) * (1 - u);
+      const a = Math.pow(10, logA);
+      state.flrwA = a;
+
+      // Visual scale factor (kept cleanly viewable on screen while showing real expansion)
+      const visualScale = 0.62 + 0.55 * u;
+      // Structure growth factor D(u) ~ smooth nonlinear collapse from uniform CMBR to cosmic web
+      const growth = Math.pow(u, 1.35);
+
+      const pos = flrwRefs.web.geometry.attributes.position.array;
+      const col = flrwRefs.web.geometry.attributes.color.array;
+      const { basePos, dispVec, cmbTint, count } = flrwRefs;
+
+      for (let i = 0; i &lt; count; i++) {
+        const i3 = i * 3;
+        pos[i3]     = (basePos[i3]     + dispVec[i3]     * growth) * visualScale;
+        pos[i3 + 1] = (basePos[i3 + 1] + dispVec[i3 + 1] * growth) * visualScale;
+        pos[i3 + 2] = (basePos[i3 + 2] + dispVec[i3 + 2] * growth) * visualScale;
+
+        // Color transition: CMBR glowing plasma (orange/gold/cyan) -&gt; Dark-matter cosmic web (indigo/cyan/white)
+        const hot = (cmbTint[i] + 1) * 0.5;
+        const rCMB = 0.2 + hot * 0.8;
+        const gCMB = 0.45 + hot * 0.4;
+        const bCMB = 0.95 - hot * 0.65;
+
+        const rWeb = 0.35 + 0.55 * (1 - Math.abs(cmbTint[i]));
+        const gWeb = 0.58 + 0.32 * hot;
+        const bWeb = 1.0;
+
+        col[i3]     = rCMB * (1 - u) + rWeb * u;
+        col[i3 + 1] = gCMB * (1 - u) + gWeb * u;
+        col[i3 + 2] = bCMB * (1 - u) + bWeb * u;
+      }
+      flrwRefs.web.geometry.attributes.position.needsUpdate = true;
+      flrwRefs.web.geometry.attributes.color.needsUpdate = true;
+      flrwRefs.box.scale.setScalar(visualScale);
+    }
+
+    // ---- (E) DE SITTER: Hyperboloid Exponential Expansion ----
+    const dsRefs = {};
+    function buildDeSitter() {
+      const g = groups.desitter;
+      while (g.children.length) g.remove(g.children[0]);
+
+      // Hyperboloid mesh r(y) = cosh(y * 0.32)
+      const pts = [];
+      for (let i = -24; i &lt;= 24; i++) {
+        const y = i * 0.28;
+        const r = 2.6 * Math.cosh(y * 0.27);
+        pts.push(new THREE.Vector2(r, y));
+      }
+      const latheGeo = new THREE.LatheGeometry(pts, 64);
+      const dsMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vPos;
+          void main() {
+            vUv = uv;
+            vPos = position;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          varying vec2 vUv;
+          varying vec3 vPos;
+          void main() {
+            float wave = 0.5 + 0.5 * sin(vPos.y * 2.2 - uTime * 2.6);
+            float grid = smoothstep(0.92, 1.0, abs(sin(vUv.x * 3.14159 * 24.0))) +
+                         smoothstep(0.92, 1.0, abs(sin(vUv.y * 3.14159 * 18.0)));
+            vec3 bottom = vec3(0.16, 0.45, 0.98);
+            vec3 top = vec3(0.95, 0.25, 0.35);
+            vec3 col = mix(bottom, top, smoothstep(-6.5, 6.5, vPos.y));
+            float alpha = 0.14 + 0.26 * grid + 0.12 * wave;
+            gl_FragColor = vec4(col * (1.0 + wave * 0.35), clamp(alpha, 0.0, 0.85));
+          }
+        `,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      g.add(new THREE.Mesh(latheGeo, dsMat));
+
+      // Expanding galaxy markers drifting along the hyperboloid throat -&gt; horizon
+      const gal = [];
+      const rng = createPRNG(state.seed + &#x27;-DS&#x27;);
+      for (let i = 0; i &lt; 42; i++) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex,
+          color: 0x67e8f9,
+          blending: THREE.AdditiveBlending
+        }));
+        sp.scale.set(0.55, 0.55, 1);
+        sp.userData = { angle: rng() * Math.PI * 2, phase: rng() };
+        g.add(sp);
+        gal.push(sp);
+      }
+
+      dsRefs.dsMat = dsMat;
+      dsRefs.gal = gal;
+    }
+
+    // ---- (F) ANTI-DE SITTER: Poincaré Disk Hyperbolic Tessellation &amp; Geodesics ----
+    const adsRefs = {};
+    function buildAdS() {
+      const g = groups.ads;
+      while (g.children.length) g.remove(g.children[0]);
+
+      // Glowing Poincaré disk shader (hyperbolic tiling inspired)
+      const diskMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv * 2.0 - 1.0;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          varying vec2 vUv;
+          void main() {
+            float r = length(vUv);
+            if (r &gt; 1.0) discard;
+            float a = atan(vUv.y, vUv.x);
+            // Conformal hyperbolic radial stretching toward boundary
+            float hyp = atanh(clamp(r, 0.0, 0.992));
+            float rings = abs(sin(hyp * 5.2 - uTime * 0.7));
+            float spokes = abs(sin(a * 7.0 + hyp * 1.6));
+            float edge = smoothstep(0.92, 1.0, r);
+            float line = smoothstep(0.86, 0.98, max(rings, spokes));
+            vec3 base = mix(vec3(0.22, 0.14, 0.45), vec3(0.65, 0.42, 0.98), line);
+            vec3 rim = vec3(0.85, 0.75, 1.0);
+            vec3 col = mix(base, rim, edge);
+            gl_FragColor = vec4(col * (0.9 + 0.4 * line), 0.92 * (1.0 - smoothstep(0.98, 1.0, r)));
+          }
+        `,
+        transparent: true,
+        side: THREE.DoubleSide
+      });
+      const disk = new THREE.Mesh(new THREE.CircleGeometry(9.2, 96), diskMat);
+      disk.rotation.x = -Math.PI / 2;
+      g.add(disk);
+
+      // Conformal boundary glowing ring
+      const boundary = new THREE.Mesh(
+        new THREE.TorusGeometry(9.2, 0.11, 16, 128),
+        new THREE.MeshBasicMaterial({ color: 0xc4b5fd, blending: THREE.AdditiveBlending })
+      );
+      boundary.rotation.x = Math.PI / 2;
+      g.add(boundary);
+
+      // Bouncing geodesic light rays arching above the disk
+      const rays = [];
+      for (let i = 0; i &lt; 8; i++) {
+        const a1 = (i / 8) * Math.PI * 2;
+        const a2 = a1 + Math.PI * 0.72;
+        const p0 = new THREE.Vector3(Math.cos(a1) * 9.0, 0.1, Math.sin(a1) * 9.0);
+        const p2 = new THREE.Vector3(Math.cos(a2) * 9.0, 0.1, Math.sin(a2) * 9.0);
+        const p1 = new THREE.Vector3((p0.x + p2.x) * 0.15, 4.2 + (i % 3) * 1.1, (p0.z + p2.z) * 0.15);
+        const curve = new THREE.QuadraticBezierCurve3(p0, p1, p2);
+        const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(48));
+        const mat = new THREE.LineBasicMaterial({ color: 0xe9d5ff, transparent: true, opacity: 0.45 });
+        g.add(new THREE.Line(geo, mat));
+
+        const orb = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex,
+          color: 0xf5d0fe,
+          blending: THREE.AdditiveBlending
+        }));
+        orb.scale.set(0.7, 0.7, 1);
+        orb.userData = { curve, offset: i * 0.125 };
+        g.add(orb);
+        rays.push(orb);
+      }
+
+      adsRefs.diskMat = diskMat;
+      adsRefs.rays = rays;
+    }
+
+    // Build all scenes initially
+    function buildAllScenes() {
+      buildMinkowski();
+      buildSchwarzschild();
+      buildKerr();
+      buildFLRW();
+      buildDeSitter();
+      buildAdS();
+      applyActiveModeVisibility();
+    }
+
+    function applyActiveModeVisibility() {
+      Object.entries(groups).forEach(([key, grp]) =&gt; {
+        grp.visible = (key === state.mode);
+      });
+      document.getElementById(&#x27;flrw-scrubber-row&#x27;).style.display = (state.mode === &#x27;flrw&#x27;) ? &#x27;block&#x27; : &#x27;none&#x27;;
+      const m = MODES[state.mode];
+      document.getElementById(&#x27;info-year&#x27;).textContent = m.year;
+      document.getElementById(&#x27;info-title&#x27;).textContent = m.title;
+      document.getElementById(&#x27;info-equation&#x27;).textContent = m.equation;
+      document.getElementById(&#x27;info-desc&#x27;).textContent = m.desc;
+      document.getElementById(&#x27;info-era&#x27;).textContent = m.era;
+    }
+
+    function smoothMoveCameraTo(modeKey) {
+      const target = MODES[modeKey].camPos;
+      camera.position.set(target[0], target[1], target[2]);
+      controls.target.set(0, 0, 0);
+      controls.update();
+    }
+
+    // =========================================================================
+    // 7. UI BINDINGS (Modes, Seed, Logarithmic Timescale, HUD Toggles)
+    // =========================================================================
+    document.querySelectorAll(&#x27;.mode-pill&#x27;).forEach(btn =&gt; {
+      btn.addEventListener(&#x27;click&#x27;, () =&gt; {
+        state.mode = btn.dataset.mode;
+        document.querySelectorAll(&#x27;.mode-pill&#x27;).forEach(b =&gt; b.classList.remove(&#x27;active&#x27;));
+        btn.classList.add(&#x27;active&#x27;);
+        applyActiveModeVisibility();
+        smoothMoveCameraTo(state.mode);
+        updateTelemetry();
+      });
+    });
+
+    // Timescale slider logarithmic mapping: slider v in [-15, 15]
+    const tsSlider = document.getElementById(&#x27;timescale-slider&#x27;);
+    const tsReadout = document.getElementById(&#x27;timescale-readout&#x27;);
+
+    function sliderToTimescale(v) {
+      const val = parseFloat(v);
+      if (Math.abs(val) &lt; 0.08) return 0;
+      const sign = val &lt; 0 ? -1 : 1;
+      const exp = Math.abs(val) - 0.08;
+      return sign * Math.pow(10, exp);
+    }
+
+    function timescaleToSlider(ts) {
+      if (Math.abs(ts) &lt; 0.01) return 0;
+      const sign = ts &lt; 0 ? -1 : 1;
+      const exp = Math.log10(Math.max(Math.abs(ts), 1));
+      return sign * (exp + 0.08);
+    }
+
+    function setTimescale(ts) {
+      state.timescale = ts;
+      state.isPlaying = Math.abs(ts) &gt;= 0.01;
+      tsSlider.value = timescaleToSlider(ts);
+      tsReadout.textContent = formatTimescale(ts);
+      updatePlayButton();
+    }
+
+    tsSlider.addEventListener(&#x27;input&#x27;, () =&gt; {
+      const ts = sliderToTimescale(tsSlider.value);
+      state.timescale = ts;
+      state.isPlaying = Math.abs(ts) &gt;= 0.01;
+      tsReadout.textContent = formatTimescale(ts);
+      updatePlayButton();
+    });
+
+    document.querySelectorAll(&#x27;.ts-preset&#x27;).forEach(btn =&gt; {
+      btn.addEventListener(&#x27;click&#x27;, () =&gt; setTimescale(parseFloat(btn.dataset.ts)));
+    });
+
+    function updatePlayButton() {
+      document.getElementById(&#x27;play-icon&#x27;).textContent = state.isPlaying ? &#x27;❚❚&#x27; : &#x27;▶&#x27;;
+      document.getElementById(&#x27;play-label&#x27;).textContent = state.isPlaying ? &#x27;Pause&#x27; : &#x27;Play&#x27;;
+    }
+
+    document.getElementById(&#x27;btn-play-pause&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
+      if (state.isPlaying) {
+        state.isPlaying = false;
+      } else {
+        if (Math.abs(state.timescale) &lt; 0.01) setTimescale(1);
+        else state.isPlaying = true;
+      }
+      updatePlayButton();
+    });
+
+    document.getElementById(&#x27;btn-reset-1x&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; setTimescale(1));
+
+    // FLRW Seed-to-Now scrubber
+    const epochSlider = document.getElementById(&#x27;epoch-slider&#x27;);
+    epochSlider.addEventListener(&#x27;input&#x27;, () =&gt; {
+      state.flrwProgress = parseFloat(epochSlider.value) / 1000;
+      updateFLRWGeometry(state.flrwProgress);
+      updateTelemetry();
+    });
+
+    // Seed controls
+    const seedInput = document.getElementById(&#x27;seed-input&#x27;);
+    document.getElementById(&#x27;btn-seed-apply&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
+      state.seed = seedInput.value.trim() || &#x27;13800-ALPHA&#x27;;
+      buildAllScenes();
+      updateTelemetry();
+    });
+    document.getElementById(&#x27;btn-seed-rand&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
+      const chars = &#x27;ABCDEFGHJKLMNPQRSTUVWXYZ23456789&#x27;;
+      let s = Math.floor(10000 + Math.random() * 89999) + &#x27;-&#x27;;
+      for (let i = 0; i &lt; 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
+      seedInput.value = s;
+      state.seed = s;
+      buildAllScenes();
+      updateTelemetry();
+    });
+
+    // Drift / Info / Hide HUD toggles
+    document.getElementById(&#x27;btn-drift&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
+      state.autoDrift = !state.autoDrift;
+      controls.autoRotate = state.autoDrift;
+      const dot = document.getElementById(&#x27;drift-dot&#x27;);
+      dot.className = state.autoDrift
+        ? &#x27;w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]&#x27;
+        : &#x27;w-1.5 h-1.5 rounded-full bg-slate-500&#x27;;
+    });
+
+    document.getElementById(&#x27;btn-info-toggle&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
+      state.infoVisible = !state.infoVisible;
+      const card = document.getElementById(&#x27;info-card&#x27;);
+      card.style.display = state.infoVisible ? &#x27;block&#x27; : &#x27;none&#x27;;
+    });
+
+    document.getElementById(&#x27;btn-hud-toggle&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
+      state.hudVisible = !state.hudVisible;
+      document.getElementById(&#x27;hud-root&#x27;).classList.toggle(&#x27;hud-hidden&#x27;, !state.hudVisible);
+      document.getElementById(&#x27;hud-toggle-label&#x27;).textContent = state.hudVisible ? &#x27;Cinema&#x27; : &#x27;Show HUD&#x27;;
+    });
+
+    // Live telemetry readout
+    function updateTelemetry() {
+      if (state.mode === &#x27;flrw&#x27;) {
+        const a = state.flrwA;
+        const z = Math.max(0, 1 / a - 1);
+        const age = cosmicAgeGyr(a);
+        const H = hubbleAtA(a);
+        document.getElementById(&#x27;tel-1-label&#x27;).textContent = &#x27;Cosmic Age&#x27;;
+        document.getElementById(&#x27;tel-1-val&#x27;).textContent = formatAge(age);
+        document.getElementById(&#x27;tel-2-label&#x27;).textContent = &#x27;Redshift (z)&#x27;;
+        document.getElementById(&#x27;tel-2-val&#x27;).textContent = z &gt; 10 ? z.toFixed(0) : z.toFixed(3);
+        document.getElementById(&#x27;tel-3-label&#x27;).textContent = &#x27;Scale Factor a(t)&#x27;;
+        document.getElementById(&#x27;tel-3-val&#x27;).textContent = a &lt; 0.01 ? a.toExponential(2) : a.toFixed(3);
+        document.getElementById(&#x27;tel-4-label&#x27;).textContent = &#x27;Hubble H(t)&#x27;;
+        document.getElementById(&#x27;tel-4-val&#x27;).textContent = H &gt; 999 ? `${H.toExponential(2)} km/s/Mpc` : `${H.toFixed(1)} km/s/Mpc`;
+        document.getElementById(&#x27;info-era&#x27;).textContent = dominantEraAtA(a);
+        document.getElementById(&#x27;epoch-readout&#x27;).textContent = `a = ${a &lt; 0.01 ? a.toExponential(2) : a.toFixed(3)} · ${formatAge(age)}${state.flrwProgress &gt; 0.995 ? &#x27; (Today)&#x27; : &#x27;&#x27;}`;
+      } else {
+        document.getElementById(&#x27;tel-1-label&#x27;).textContent = &#x27;Active Seed&#x27;;
+        document.getElementById(&#x27;tel-1-val&#x27;).textContent = state.seed;
+        document.getElementById(&#x27;tel-2-label&#x27;).textContent = &#x27;Timescale&#x27;;
+        document.getElementById(&#x27;tel-2-val&#x27;).textContent = formatTimescale(state.isPlaying ? state.timescale : 0);
+        document.getElementById(&#x27;tel-3-label&#x27;).textContent = &#x27;Sim Phase&#x27;;
+        document.getElementById(&#x27;tel-3-val&#x27;).textContent = `${state.simTime.toFixed(1)} s`;
+        document.getElementById(&#x27;tel-4-label&#x27;).textContent = &#x27;Curvature&#x27;;
+        const curv = { minkowski: &#x27;Zero (k=0)&#x27;, schwarzschild: &#x27;Ricci Flat&#x27;, kerr: &#x27;Spinning Kerr&#x27;, desitter: &#x27;Λ &gt; 0&#x27;, ads: &#x27;Λ &lt; 0&#x27; };
+        document.getElementById(&#x27;tel-4-val&#x27;).textContent = curv[state.mode] || &#x27;Dynamic&#x27;;
+      }
+    }
+
+    // Resize listener
+    window.addEventListener(&#x27;resize&#x27;, () =&gt; {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 8. ANIMATION LOOP (starts cleanly on window.onload)
+    // =========================================================================
+    let lastNow = performance.now();
+    let hudTick = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const now = performance.now();
+      const rawDt = Math.min((now - lastNow) / 1000, 0.05);
+      lastNow = now;
+
+      // Compress huge logarithmic timescales into smooth cinematic visual velocity while preserving direction
+      const ts = state.isPlaying ? state.timescale : 0;
+      const sign = ts &lt; 0 ? -1 : 1;
+      const absTs = Math.abs(ts);
+      const visualSpeed = absTs === 0 ? 0 : sign * (Math.log10(absTs + 1) / Math.log10(2));
+      const dt = rawDt * visualSpeed;
+      state.simTime += dt;
+
+      // Update active spacetime simulation
+      if (state.mode === &#x27;minkowski&#x27; &amp;&amp; minkowskiRefs.futureMat) {
+        minkowskiRefs.futureMat.uniforms.uTime.value = state.simTime;
+        minkowskiRefs.pastMat.uniforms.uTime.value = -state.simTime;
+        const pulse = 1.8 + Math.sin(state.simTime * 3.0) * 0.35;
+        minkowskiRefs.origin.scale.set(pulse, pulse, 1);
+        minkowskiRefs.beams.forEach(p =&gt; {
+          const { angle, speed, phase } = p.userData;
+          let t = ((state.simTime * 2.2 + phase + 7) % 14 + 14) % 14 - 7;
+          p.position.set(Math.cos(angle) * t * speed, t, Math.sin(angle) * t * speed);
+        });
+      }
+
+      if (state.mode === &#x27;schwarzschild&#x27; &amp;&amp; schwRefs.diskMat) {
+        schwRefs.diskMat.uniforms.uTime.value = state.simTime;
+        schwRefs.photonMat.uniforms.uTime.value = state.simTime;
+        const pos = schwRefs.particles.geometry.attributes.position.array;
+        for (let i = 0; i &lt; schwRefs.pMeta.length; i++) {
+          const m = schwRefs.pMeta[i];
+          m.ang += dt * m.speed;
+          pos[i * 3] = Math.cos(m.ang) * m.r;
+          pos[i * 3 + 1] = m.y;
+          pos[i * 3 + 2] = Math.sin(m.ang) * m.r;
+        }
+        schwRefs.particles.geometry.attributes.position.needsUpdate = true;
+      }
+
+      if (state.mode === &#x27;kerr&#x27; &amp;&amp; kerrRefs.ergoMat) {
+        kerrRefs.ergoMat.uniforms.uTime.value = state.simTime;
+        kerrRefs.jetMat.uniforms.uTime.value = state.simTime;
+        const pos = kerrRefs.streams.geometry.attributes.position.array;
+        for (let i = 0; i &lt; kerrRefs.meta.length; i++) {
+          const m = kerrRefs.meta[i];
+          m.ang += dt * m.speed;
+          pos[i * 3] = Math.cos(m.ang) * m.r;
+          pos[i * 3 + 1] = m.y;
+          pos[i * 3 + 2] = Math.sin(m.ang) * m.r;
+        }
+        kerrRefs.streams.geometry.attributes.position.needsUpdate = true;
+      }
+
+      if (state.mode === &#x27;flrw&#x27; &amp;&amp; flrwRefs.web) {
+        // Gentle cosmic drift when timescale != 0
+        if (absTs &gt; 1e5) {
+          // At huge timescales, continuously evolve universe from CMBR &lt;-&gt; Today
+          const step = dt * 0.008;
+          state.flrwProgress = Math.max(0, Math.min(1, state.flrwProgress + step));
+          epochSlider.value = Math.round(state.flrwProgress * 1000);
+          updateFLRWGeometry(state.flrwProgress);
+        }
+        flrwRefs.web.rotation.y += rawDt * 0.035;
+        flrwRefs.box.rotation.y += rawDt * 0.035;
+      }
+
+      if (state.mode === &#x27;desitter&#x27; &amp;&amp; dsRefs.dsMat) {
+        dsRefs.dsMat.uniforms.uTime.value = state.simTime;
+        dsRefs.gal.forEach(sp =&gt; {
+          const u = (((sp.userData.phase + state.simTime * 0.14) % 1) + 1) % 1;
+          const y = (u - 0.5) * 13.0;
+          const r = 2.65 * Math.cosh(y * 0.27);
+          sp.position.set(Math.cos(sp.userData.angle) * r, y, Math.sin(sp.userData.angle) * r);
+        });
+      }
+
+      if (state.mode === &#x27;ads&#x27; &amp;&amp; adsRefs.diskMat) {
+        adsRefs.diskMat.uniforms.uTime.value = state.simTime;
+        adsRefs.rays.forEach(orb =&gt; {
+          const u = (((orb.userData.offset + state.simTime * 0.22) % 1) + 1) % 1;
+          orb.position.copy(orb.userData.curve.getPoint(u));
+        });
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+
+      hudTick += rawDt;
+      if (hudTick &gt; 0.12) {
+        hudTick = 0;
+        updateTelemetry();
+      }
+    }
+
+    window.onload = function() {
+      buildAllScenes();
+      setTimescale(1); // Explicitly enforce 1x default on launch
+      updateTelemetry();
+      animate();
+    };
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;" allowfullscreen></iframe><iframe id="caustics" title="Light Caustics" hidden></iframe><script>const a=document.getElementById('explore'),b=document.getElementById('light'),s=document.getElementById('space'),c=document.getElementById('caustics');function select(light){if(light&&!c.hasAttribute('src'))c.src='./caustics.html';s.hidden=light;c.hidden=!light;a.setAttribute('aria-pressed',String(!light));b.setAttribute('aria-pressed',String(light))}a.onclick=()=>select(false);b.onclick=()=>select(true);</script></html>
